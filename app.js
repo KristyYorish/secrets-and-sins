@@ -429,3 +429,9 @@ $$('[data-m=row]').forEach((row) => {
   input.addEventListener('focus', () => { ask(); new Image().src = 'assets/envelope.webp'; fetchSounds(); });
   input.addEventListener('blur', rest);
 });
+
+// ---------- Fire-to-Feast spinning boxes: fetch the hidden faces when near, spin on hover (tap on phones), stop when off screen ----------
+const boxLoad = watch('800px 0px', (es) => es.forEach((e) => { if (e.isIntersecting) { e.target.querySelectorAll('img[data-src]').forEach((i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); boxLoad.unobserve(e.target); } }));
+const boxRun = watch('0px', (es) => es.forEach((e) => { if (!e.isIntersecting) e.target.classList.toggle('spin', false); }));
+const boxTap = matchMedia('(hover: none)').matches;
+$$('.box3d').forEach((b) => { boxLoad.observe(b); boxRun.observe(b); if (boxTap) b.addEventListener('click', () => b.classList.toggle('spin')); });
