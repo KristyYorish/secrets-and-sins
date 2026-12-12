@@ -186,6 +186,7 @@ const saver = !!(navigator.connection && navigator.connection.saveData);
 const posters = watch('1400px 0px', (es) => es.forEach((e) => { if (e.isIntersecting) { e.target.poster = e.target.dataset.poster; posters.unobserve(e.target); } }));
 const tryPlay = (v) => {
   if (!v.src || !v.inView) return;
+  const row = v.closest('[data-m=cards]'); if (row && row.swiping) return;   // wait for the swipe to settle
   const p = v.play(); if (p && p.catch) p.catch(() => {});
 };
 const load = (v) => {
@@ -208,6 +209,24 @@ const players = watch('0px', (es) => es.forEach((e) => {
 $$('video.lz').forEach((v) => {
   posters.observe(v); loaders.observe(v); players.observe(v);
   v.addEventListener('click', () => { load(v); v.inView = true; v.tries = 0; tryPlay(v); });
+});
+
+// ---------- phone card rows: the row hides its off-side cards from the observers above, so their still
+// frames and videos only started loading mid-swipe (janky). Prepare them with the row; play once it settles.
+const rowPrep = watch('700px 0px', (es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  e.target.querySelectorAll('video.lz').forEach((v) => {
+    if (!v.poster) v.poster = v.dataset.poster;
+    if (!saver && !v.src) { load(v); if (!v.inView) v.autoplay = false; }
+  });
+  rowPrep.unobserve(e.target);
+}));
+$$('[data-m=cards]').forEach((r) => {
+  rowPrep.observe(r);
+  r.addEventListener('scroll', () => {
+    r.swiping = true; clearTimeout(r.settle);
+    r.settle = setTimeout(() => { r.swiping = false; r.querySelectorAll('video.lz').forEach(tryPlay); }, 160);
+  }, { passive: true });
 });
 
 // ---------- card scenes ----------
