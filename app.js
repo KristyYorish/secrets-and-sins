@@ -223,10 +223,13 @@ const rowPrep = watch('700px 0px', (es) => es.forEach((e) => {
 }));
 $$('[data-m=cards]').forEach((r) => {
   rowPrep.observe(r);
-  r.addEventListener('scroll', () => {
-    r.swiping = true; clearTimeout(r.settle);
-    r.settle = setTimeout(() => { r.swiping = false; r.querySelectorAll('video.lz').forEach(tryPlay); }, 160);
-  }, { passive: true });
+  // a finger still on the row counts as swiping, so nothing starts playing under it mid-drag
+  // (14 Dec 2026: swiping back on the card text got stuck on Scheming in Minutes)
+  const settle = () => { clearTimeout(r.settle); r.settle = setTimeout(() => { if (r.touching) return; r.swiping = false; r.querySelectorAll('video.lz').forEach(tryPlay); }, 160); };
+  r.addEventListener('touchstart', () => { r.touching = true; r.swiping = true; clearTimeout(r.settle); }, { passive: true });
+  const lift = () => { r.touching = false; settle(); };
+  r.addEventListener('touchend', lift, { passive: true }); r.addEventListener('touchcancel', lift, { passive: true });
+  r.addEventListener('scroll', () => { r.swiping = true; settle(); }, { passive: true });
 });
 
 // ---------- card scenes ----------
